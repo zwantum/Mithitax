@@ -2,9 +2,9 @@ import React from "react";
 import CalculatorsSection from "@/components/website/home/CalculatorsSection";
 
 export const metadata = {
-  title: "Free Business Calculators | GST, Income Tax & TDS | Mithi Tax",
+  title: "Free Business & Loan Calculators | GST, Tax, EMI, Home & Auto Loan | Mithi Tax",
   description:
-    "Use our free online business and tax calculators to estimate GST, income tax, TDS deductions, HRA exemptions, startup incorporation costs, and gratuity.",
+    "Use our free online calculators to estimate GST, income tax, TDS, HRA, startup incorporation costs, gratuity, EMI, home loans, and automobile loans.",
 };
 
 export default function CalculatorsPage() {

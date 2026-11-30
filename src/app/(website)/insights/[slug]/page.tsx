@@ -1,7 +1,7 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import {
   ArrowRight,
   Clock,
@@ -16,22 +16,24 @@ import {
   FolderOpen,
   MessageSquare,
 } from "lucide-react";
-import { insightArticles, siteConfig } from "@/lib/constants";
+import { siteConfig } from "@/lib/constants";
+import {
+  getDynamicInsightBySlug,
+  getDynamicInsightsData,
+  resolveBlogRedirect,
+} from "@/lib/blog-data";
+import DynamicBlogArticleBody from "@/components/website/insights/DynamicBlogArticleBody";
 import { Button } from "@/components/ui/button";
+
+export const dynamic = "force-dynamic";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-export async function generateStaticParams() {
-  return insightArticles.map((article) => ({
-    slug: article.slug,
-  }));
-}
-
 export async function generateMetadata({ params }: PageProps) {
   const { slug } = await params;
-  const article = insightArticles.find((a) => a.slug === slug);
+  const article = await getDynamicInsightBySlug(slug);
   if (!article) return { title: "Article Not Found" };
   return {
     title: `${article.title} | Mithi Tax Insights`,
@@ -41,28 +43,24 @@ export async function generateMetadata({ params }: PageProps) {
 
 export default async function InsightDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  const article = insightArticles.find((a) => a.slug === slug);
+  const [article, insightsData] = await Promise.all([
+    getDynamicInsightBySlug(slug),
+    getDynamicInsightsData(),
+  ]);
 
   if (!article) {
+    const redirectTarget = await resolveBlogRedirect(slug, "/insights");
+    if (redirectTarget) {
+      permanentRedirect(redirectTarget);
+    }
     notFound();
   }
 
-  const relatedArticles = insightArticles
+  const relatedArticles = insightsData.articles
     .filter((a) => a.slug !== slug)
     .slice(0, 3);
 
-  const categoriesList = Array.from(
-    insightArticles.reduce((map, a) => {
-      const catSlug = a.categorySlug || "tax-compliance";
-      const existing = map.get(catSlug);
-      if (existing) {
-        existing.count += 1;
-      } else {
-        map.set(catSlug, { slug: catSlug, label: a.category, count: 1 });
-      }
-      return map;
-    }, new Map<string, { slug: string; label: string; count: number }>()).values()
-  );
+  const categoriesList = insightsData.categories;
 
   const eligibilityPoints = [
     "Businesses meeting statutory turnover or registration thresholds under Indian tax laws.",
@@ -122,7 +120,7 @@ export default async function InsightDetailPage({ params }: PageProps) {
               <div>
                 <div className="flex flex-wrap items-center gap-3 text-xs text-brand-muted mb-3">
                   <Link
-                    href={`/insights/category/${article.categorySlug || "tax-compliance"}`}
+                    href={`/insights?category=${article.categorySlug || "tax-compliance"}`}
                     className="px-3 py-1 rounded-full bg-brand-purple-light text-brand-purple font-semibold hover:bg-brand-purple hover:text-white transition-colors"
                   >
                     {article.category}
@@ -138,7 +136,7 @@ export default async function InsightDetailPage({ params }: PageProps) {
                   </span>
                 </div>
 
-                <h1 className="text-2xl sm:text-3xl lg:text-[2.45rem] font-semibold text-brand-text tracking-tight leading-[1.2] mb-3.5">
+                <h1 className="text-2xl sm:text-3xl lg:text-[2.45rem] font-semibold text-brand-text tracking-tight leading-[1.2] lg:leading-[3rem] mb-3.5">
                   {article.title}
                 </h1>
 
@@ -185,6 +183,20 @@ export default async function InsightDetailPage({ params }: PageProps) {
                 />
               </div>
 
+              {/* Dynamic Blog Content vs Built-In Structured Guide */}
+              {(article.isHtmlContent || article.tiptapContent) ? (
+                <DynamicBlogArticleBody
+                  postId={article.id}
+                  contentHtml={article.content}
+                  tiptapContent={article.tiptapContent}
+                  enableDropCap={Boolean(article.blogSettings?.enableDropCap)}
+                  enableTableOfContents={
+                    article.blogSettings?.enableTableOfContents ?? true
+                  }
+                  enableComments={Boolean(article.blogSettings?.enableComments)}
+                />
+              ) : (
+                <>
               {/* Intro Paragraph */}
               <p className="text-sm sm:text-[0.975rem] text-brand-muted leading-relaxed">
                 {article.content}{" "}
@@ -292,6 +304,8 @@ export default async function InsightDetailPage({ params }: PageProps) {
                   Staying proactive with your registrations, tax filings, and financial records builds lasting confidence for your business. If you need dependable guidance for {article.category.toLowerCase()}, our team at Mithi Tax is here to help at every step.
                 </p>
               </div>
+                </>
+              )}
 
               {/* Bottom Soft CTA Banner */}
               <div className="rounded-2xl bg-gradient-to-r from-[#F5F1FD] to-[#FAF9FE] border border-brand-purple/15 p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -321,51 +335,8 @@ export default async function InsightDetailPage({ params }: PageProps) {
               </div>
             </article>
 
-            {/* Right Sticky Sidebar (Kept Expert Assistance + Free Online Tools, added Categories) */}
+            {/* Right Sticky Sidebar (Categories -> Free Online Tools -> Expert Assistance) */}
             <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-6">
-              {/* Expert Consultation Card */}
-              <div className="rounded-2xl bg-gradient-to-b from-white to-[#FAF9FD] border border-slate-200/90 shadow-[0_6px_24px_rgba(23,21,45,0.04)] p-6">
-                <div className="mb-3">
-                  <span className="text-[11px] font-semibold tracking-wider text-brand-purple uppercase">
-                    EXPERT ASSISTANCE
-                  </span>
-                  <div className="w-8 h-[2px] bg-brand-lime mt-1 rounded-full" />
-                </div>
-                <h3 className="text-lg font-semibold text-brand-text mb-2">
-                  Need guidance on this topic?
-                </h3>
-                <p className="text-xs sm:text-sm text-brand-muted leading-relaxed mb-5">
-                  Speak with our team for tailored assistance with business registration, GST, income tax, and compliance.
-                </p>
-
-                <Button
-                  href="/contact"
-                  variant="lime"
-                  size="md"
-                  withArrow
-                  className="w-full justify-center py-3 rounded-full text-sm font-semibold shadow-[0_4px_14px_rgba(180,231,23,0.35)] mb-4"
-                >
-                  Book Free Consultation
-                </Button>
-
-                <div className="pt-4 border-t border-slate-100 space-y-2.5 text-xs text-brand-muted">
-                  <a
-                    href={`tel:${siteConfig.phone.replace(/\s+/g, "")}`}
-                    className="flex items-center gap-2 hover:text-brand-purple transition-colors font-medium"
-                  >
-                    <Phone className="w-3.5 h-3.5 text-brand-purple" />
-                    <span>{siteConfig.phone}</span>
-                  </a>
-                  <a
-                    href={`mailto:${siteConfig.email}`}
-                    className="flex items-center gap-2 hover:text-brand-purple transition-colors font-medium"
-                  >
-                    <Mail className="w-3.5 h-3.5 text-brand-purple" />
-                    <span>{siteConfig.email}</span>
-                  </a>
-                </div>
-              </div>
-
               {/* Categories Card */}
               <div className="rounded-2xl bg-white border border-slate-200/90 shadow-[0_6px_24px_rgba(23,21,45,0.04)] p-6">
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-purple mb-4">
@@ -376,7 +347,7 @@ export default async function InsightDetailPage({ params }: PageProps) {
                   {categoriesList.map((cat) => (
                     <Link
                       key={cat.slug}
-                      href={`/insights/category/${cat.slug}`}
+                      href={`/insights?category=${cat.slug}`}
                       className="group flex items-center justify-between py-2.5 first:pt-0 last:pb-0 text-xs sm:text-sm hover:text-brand-purple transition-colors"
                     >
                       <div className="flex items-center gap-2.5">
@@ -429,6 +400,49 @@ export default async function InsightDetailPage({ params }: PageProps) {
                     </span>
                     <ArrowRight className="w-3.5 h-3.5 text-brand-purple" />
                   </Link>
+                </div>
+              </div>
+
+              {/* Expert Consultation Card */}
+              <div className="rounded-2xl bg-gradient-to-b from-white to-[#FAF9FD] border border-slate-200/90 shadow-[0_6px_24px_rgba(23,21,45,0.04)] p-6">
+                <div className="mb-3">
+                  <span className="text-[11px] font-semibold tracking-wider text-brand-purple uppercase">
+                    EXPERT ASSISTANCE
+                  </span>
+                  <div className="w-8 h-[2px] bg-brand-lime mt-1 rounded-full" />
+                </div>
+                <h3 className="text-lg font-semibold text-brand-text mb-2">
+                  Need guidance on this topic?
+                </h3>
+                <p className="text-xs sm:text-sm text-brand-muted leading-relaxed mb-5">
+                  Speak with our team for tailored assistance with business registration, GST, income tax, and compliance.
+                </p>
+
+                <Button
+                  href="/contact"
+                  variant="lime"
+                  size="md"
+                  withArrow
+                  className="w-full justify-center py-3 rounded-full text-sm font-semibold shadow-[0_4px_14px_rgba(180,231,23,0.35)] mb-4"
+                >
+                  Book Free Consultation
+                </Button>
+
+                <div className="pt-4 border-t border-slate-100 space-y-2.5 text-xs text-brand-muted">
+                  <a
+                    href={`tel:${siteConfig.phone.replace(/\s+/g, "")}`}
+                    className="flex items-center gap-2 hover:text-brand-purple transition-colors font-medium"
+                  >
+                    <Phone className="w-3.5 h-3.5 text-brand-purple" />
+                    <span>{siteConfig.phone}</span>
+                  </a>
+                  <a
+                    href={`mailto:${siteConfig.email}`}
+                    className="flex items-center gap-2 hover:text-brand-purple transition-colors font-medium"
+                  >
+                    <Mail className="w-3.5 h-3.5 text-brand-purple" />
+                    <span>{siteConfig.email}</span>
+                  </a>
                 </div>
               </div>
             </aside>

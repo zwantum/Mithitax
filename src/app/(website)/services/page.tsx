@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense } from "react";
 import { serviceCategories } from "@/lib/constants";
 import ServicesDirectoryClient from "@/components/website/services/ServicesDirectoryClient";
 
@@ -11,7 +11,9 @@ export const metadata = {
 export default function ServicesPage() {
   return (
     <div className="bg-white pb-10 sm:pb-14">
-      <ServicesDirectoryClient categories={serviceCategories} />
+      <Suspense fallback={<div className="py-16 text-center text-sm text-brand-muted">Loading services...</div>}>
+        <ServicesDirectoryClient categories={serviceCategories} />
+      </Suspense>
     </div>
   );
 }

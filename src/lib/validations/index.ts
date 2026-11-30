@@ -25,6 +25,8 @@ export const consultationSchema = z.object({
     .string()
     .min(10, { message: "Please provide a brief description of your requirement (minimum 10 characters)." })
     .max(1000, { message: "Description cannot exceed 1000 characters." }),
+  source: z.string().max(60).optional(),
+  sourcePage: z.string().max(200).optional(),
 });
 
 export type ConsultationFormValues = z.infer<typeof consultationSchema>;

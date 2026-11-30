@@ -1,36 +1,61 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Search, Clock, ArrowRight, User, BookOpen, X } from "lucide-react";
 import { InsightArticle } from "@/types";
 import { cn } from "@/lib/utils";
 
+interface CategoryItem {
+  slug: string;
+  label: string;
+  count: number;
+}
+
 interface InsightsListingClientProps {
   articles: InsightArticle[];
+  categories?: CategoryItem[];
 }
 
 export default function InsightsListingClient({
   articles,
+  categories: propCategories,
 }: InsightsListingClientProps) {
-  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const searchParams = useSearchParams();
+  const initialCategory = searchParams.get("category") || "all";
+  const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
   const [searchQuery, setSearchQuery] = useState<string>("");
 
-  const categories = [
+  useEffect(() => {
+    const paramCat = searchParams.get("category");
+    if (paramCat) {
+      setSelectedCategory(paramCat);
+    }
+  }, [searchParams]);
+
+  const computedCategories: CategoryItem[] =
+    propCategories && propCategories.length > 0
+      ? propCategories
+      : Array.from(
+          articles
+            .reduce((map, a) => {
+              const slug = a.categorySlug || "tax-compliance";
+              const existing = map.get(slug);
+              if (existing) {
+                existing.count += 1;
+              } else {
+                map.set(slug, { slug, label: a.category, count: 1 });
+              }
+              return map;
+            }, new Map<string, CategoryItem>())
+            .values()
+        );
+
+  const categories: CategoryItem[] = [
     { slug: "all", label: "All Articles", count: articles.length },
-    ...Array.from(
-      articles.reduce((map, a) => {
-        const slug = a.categorySlug || "tax-compliance";
-        const existing = map.get(slug);
-        if (existing) {
-          existing.count += 1;
-        } else {
-          map.set(slug, { slug, label: a.category, count: 1 });
-        }
-        return map;
-      }, new Map<string, { slug: string; label: string; count: number }>()).values()
-    ),
+    ...computedCategories,
   ];
 
   const filteredArticles = articles.filter((article) => {
@@ -82,7 +107,8 @@ export default function InsightsListingClient({
         />
 
         <div className="relative z-10 max-w-content mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Archive Toolbar: Category Tabs (Single-row on mobile/tablet, side-by-side on desktop) + Compact Search */}
+          {/* Archive Toolbar: Only show when articles exist */}
+          {articles.length > 0 && (
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 mb-8 border-b border-slate-200/80">
             <div className="flex items-center gap-2 overflow-x-auto no-scrollbar [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 lg:overflow-visible lg:pb-0 lg:flex-wrap">
               {categories.map((cat) => {
@@ -136,6 +162,7 @@ export default function InsightsListingClient({
               )}
             </div>
           </div>
+          )}
 
           {/* Uniform 3-Column Blog Archive Grid */}
           {filteredArticles.length > 0 ? (
@@ -171,7 +198,11 @@ export default function InsightsListingClient({
                     <div>
                       <div className="flex items-center justify-between gap-2 text-xs text-brand-muted mb-3">
                         <Link
-                          href={`/insights/category/${article.categorySlug || "tax-compliance"}`}
+                          href={`/insights?category=${article.categorySlug || "general"}`}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setSelectedCategory(article.categorySlug || "general");
+                          }}
                           className="px-2.5 py-0.5 rounded-full bg-brand-purple-light text-brand-purple font-semibold hover:bg-brand-purple hover:text-white transition-colors"
                         >
                           {article.category}
@@ -213,6 +244,24 @@ export default function InsightsListingClient({
                   </div>
                 </article>
               ))}
+            </div>
+          ) : articles.length === 0 ? (
+            <div className="text-center py-14 px-6 bg-white rounded-2xl border border-slate-200/80 max-w-lg mx-auto">
+              <div className="w-12 h-12 rounded-2xl bg-brand-purple-light text-brand-purple flex items-center justify-center mx-auto mb-4">
+                <BookOpen className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-semibold text-brand-text mb-2">
+                No articles published yet
+              </h3>
+              <p className="text-sm text-brand-muted mb-5">
+                New guides, tax updates, and compliance insights are coming soon.
+              </p>
+              <Link
+                href="/services"
+                className="inline-flex items-center px-5 py-2.5 rounded-full bg-brand-lime text-brand-text text-xs font-semibold hover:bg-[#a6d812] transition-colors"
+              >
+                Explore Our Services
+              </Link>
             </div>
           ) : (
             <div className="text-center py-14 px-6 bg-white rounded-2xl border border-slate-200/80 max-w-lg mx-auto">

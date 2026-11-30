@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import "./zwantum-blog.css";
 import "./globals.css";
 
 export const metadata: Metadata = {

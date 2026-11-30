@@ -43,6 +43,8 @@ export default function ServiceBookingForm({
         body: JSON.stringify({
           ...data,
           serviceCategory: serviceTitle,
+          source: "Service Page",
+          sourcePage: typeof window !== "undefined" ? window.location.pathname : "",
         }),
       });
       if (res.ok) {

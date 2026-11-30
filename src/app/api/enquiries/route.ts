@@ -1,26 +1,38 @@
 import { NextResponse } from "next/server";
 import { consultationSchema } from "@/lib/validations";
+import { addEnquiry, getEnquiries } from "@/lib/storage/admin-store";
+import { sendEnquiryNotificationEmail } from "@/lib/mail/send-enquiry-email";
+
+export async function GET() {
+  try {
+    const enquiries = await getEnquiries();
+    return NextResponse.json({ success: true, data: enquiries });
+  } catch {
+    return NextResponse.json(
+      { success: false, error: "Failed to load enquiries" },
+      { status: 500 }
+    );
+  }
+}
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
     const validatedData = consultationSchema.parse(body);
 
-    // In production with Supabase connected, insert into 'enquiries' table:
-    // const supabase = await createClient();
-    // await supabase.from('enquiries').insert([validatedData]);
-
-    console.log("New Enquiry Received:", validatedData);
+    const saved = await addEnquiry(validatedData);
+    const emailResult = await sendEnquiryNotificationEmail(saved);
 
     return NextResponse.json({
       success: true,
-      message: "Enquiry submitted successfully. Our team will contact you within 1 business day.",
-      data: validatedData,
+      message:
+        "Enquiry submitted successfully. Our team will contact you within 1 business day.",
+      data: saved,
+      emailNotification: emailResult,
     });
-  } catch (error: any) {
-    return NextResponse.json(
-      { success: false, error: error?.message || "Invalid enquiry submission" },
-      { status: 400 }
-    );
+  } catch (error: unknown) {
+    const message =
+      error instanceof Error ? error.message : "Invalid enquiry submission";
+    return NextResponse.json({ success: false, error: message }, { status: 400 });
   }
 }

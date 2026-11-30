@@ -5,12 +5,14 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Loader2, ArrowRight } from "lucide-react";
 import { consultationSchema, ConsultationFormValues } from "@/lib/validations";
+import { serviceCategories } from "@/lib/constants";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 
 export default function ContactFormSection() {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   const {
     register,
@@ -31,18 +33,26 @@ export default function ContactFormSection() {
 
   const onSubmit = async (data: ConsultationFormValues) => {
     setIsSubmitting(true);
+    setSubmitError("");
     try {
       const res = await fetch("/api/enquiries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify({
+          ...data,
+          source: "Contact Page",
+          sourcePage: "/contact",
+        }),
       });
-      if (res.ok) {
+      const json = await res.json();
+      if (res.ok && json.success) {
         setIsSubmitted(true);
         reset();
+      } else {
+        setSubmitError(json.error || "Unable to submit your enquiry. Please try again.");
       }
-    } catch (err) {
-      console.error(err);
+    } catch {
+      setSubmitError("Network error while submitting your enquiry. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -127,21 +137,23 @@ export default function ContactFormSection() {
                 {...register("serviceCategory")}
               >
                 <option value="">-- Choose a Service --</option>
-                <option value="Company Incorporation">Company Incorporation</option>
-                <option value="LLP Registration">LLP Registration</option>
-                <option value="Proprietorship / Partnership">Proprietorship / Partnership</option>
-                <option value="GST Registration">GST Registration</option>
-                <option value="GST Return Filing">GST Return Filing</option>
-                <option value="Income Tax Filing (ITR)">Income Tax Filing (ITR)</option>
-                <option value="TDS / TCS Compliance">TDS / TCS Compliance</option>
-                <option value="Accounting & Bookkeeping">Accounting &amp; Bookkeeping</option>
-                <option value="Payroll Management">Payroll Management</option>
-                <option value="Trademark Registration">Trademark Registration</option>
-                <option value="FSSAI / Food License">FSSAI / Food License</option>
-                <option value="Startup India / MSME (Udyam)">Startup India / MSME (Udyam)</option>
-                <option value="ROC & MCA Compliance">ROC &amp; MCA Compliance</option>
+                {serviceCategories.map((cat) => (
+                  <optgroup key={cat.id} label={cat.title}>
+                    {cat.services.map((srv) => (
+                      <option key={srv.slug} value={srv.title}>
+                        {srv.title}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
                 <option value="Other Business / Tax Service">Other Business / Tax Service</option>
               </Select>
+
+              {submitError && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
+                  {submitError}
+                </div>
+              )}
 
               <div className="flex flex-col gap-1.5">
                 <label

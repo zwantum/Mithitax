@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   Building2,
   FileSpreadsheet,
@@ -32,8 +33,17 @@ const categoryIcons: Record<string, React.ComponentType<{ className?: string; st
 export default function ServicesDirectoryClient({
   categories,
 }: ServicesDirectoryClientProps) {
+  const searchParams = useSearchParams();
+  const initialQuery = searchParams.get("q") || "";
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
-  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [searchQuery, setSearchQuery] = useState<string>(initialQuery);
+
+  useEffect(() => {
+    const paramQ = searchParams.get("q");
+    if (paramQ !== null) {
+      setSearchQuery(paramQ);
+    }
+  }, [searchParams]);
 
   const q = searchQuery.trim().toLowerCase();
 
@@ -46,7 +56,8 @@ export default function ServicesDirectoryClient({
           !q ||
           srv.title.toLowerCase().includes(q) ||
           srv.description?.toLowerCase().includes(q) ||
-          cat.title.toLowerCase().includes(q)
+          cat.title.toLowerCase().includes(q) ||
+          srv.deliverables?.some((d) => d.toLowerCase().includes(q))
       ),
     }))
     .filter((cat) => cat.services.length > 0);

@@ -8,6 +8,9 @@ import {
   Home,
   Building2,
   Wallet,
+  Landmark,
+  Car,
+  BadgeIndianRupee,
 } from "lucide-react";
 
 const calculators = [
@@ -52,6 +55,27 @@ const calculators = [
     title: "Gratuity Calculator",
     subtitle: "Estimate gratuity benefits based on salary and eligible years of service.",
     icon: Wallet,
+  },
+  {
+    id: "emi-calculator",
+    href: "/calculators/emi",
+    title: "EMI Calculator",
+    subtitle: "Calculate monthly loan EMIs, total interest, and repayment schedules.",
+    icon: BadgeIndianRupee,
+  },
+  {
+    id: "home-loan-calculator",
+    href: "/calculators/home-loan",
+    title: "Home Loan Calculator",
+    subtitle: "Plan housing loan EMIs with down payment and 30-year interest breakdown.",
+    icon: Landmark,
+  },
+  {
+    id: "auto-loan-calculator",
+    href: "/calculators/auto-loan",
+    title: "Automobile Loan Calculator",
+    subtitle: "Estimate car and vehicle loan EMIs, down payment, and total interest.",
+    icon: Car,
   },
 ];
 

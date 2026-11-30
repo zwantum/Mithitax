@@ -10,6 +10,8 @@ import CalculatorsSection from "@/components/website/home/CalculatorsSection";
 import FAQSection from "@/components/website/home/FAQSection";
 import InsightsSection from "@/components/website/home/InsightsSection";
 
+export const dynamic = "force-dynamic";
+
 export default function HomePage() {
   return (
     <>

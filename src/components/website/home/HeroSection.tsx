@@ -11,6 +11,7 @@ import {
   ReceiptText,
   Calculator,
   ShieldCheck,
+  X,
 } from "lucide-react";
 import { serviceCategories } from "@/lib/constants";
 
@@ -28,14 +29,18 @@ export default function HeroSection() {
     }))
   );
 
-  const filteredServices = searchQuery.trim()
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  const filteredServices = normalizedQuery
     ? allServices
-      .filter(
-        (s) =>
-          s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          s.description?.toLowerCase().includes(searchQuery.toLowerCase())
-      )
-      .slice(0, 5)
+        .filter(
+          (s) =>
+            s.title.toLowerCase().includes(normalizedQuery) ||
+            s.categoryTitle.toLowerCase().includes(normalizedQuery) ||
+            s.description?.toLowerCase().includes(normalizedQuery) ||
+            s.deliverables?.some((d) => d.toLowerCase().includes(normalizedQuery))
+        )
+        .slice(0, 6)
     : [];
 
   useEffect(() => {
@@ -53,11 +58,17 @@ export default function HeroSection() {
 
   const handleConsultationSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      router.push(`/contact?service=${encodeURIComponent(searchQuery.trim())}`);
-    } else {
-      router.push("/contact");
+    setIsOpen(false);
+    const trimmed = searchQuery.trim();
+    if (!trimmed) {
+      router.push("/services");
+      return;
     }
+    if (filteredServices.length === 1) {
+      router.push(`/services/${filteredServices[0].slug}`);
+      return;
+    }
+    router.push(`/services?q=${encodeURIComponent(trimmed)}`);
   };
 
   const trendingTags = [
@@ -235,9 +246,26 @@ export default function HeroSection() {
                   setIsOpen(true);
                 }}
                 onFocus={() => setIsOpen(true)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") setIsOpen(false);
+                }}
                 placeholder="Search services (e.g. GST Registration, Company Incorporation...)"
                 className="w-full text-xs sm:text-sm text-brand-text placeholder:text-slate-400 bg-transparent focus:outline-none font-medium truncate"
               />
+
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setIsOpen(false);
+                  }}
+                  aria-label="Clear search"
+                  className="p-1.5 text-slate-400 hover:text-brand-text transition-colors cursor-pointer flex-shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
 
               <button
                 type="submit"
@@ -249,31 +277,67 @@ export default function HeroSection() {
             </form>
 
             {/* Live Search Suggestions Dropdown */}
-            {isOpen && filteredServices.length > 0 && (
+            {isOpen && searchQuery.trim().length > 0 && (
               <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl border border-slate-200 shadow-dropdown p-2 z-30 text-left">
-                <div className="text-[10px] uppercase font-bold tracking-wider text-slate-400 px-3 py-1.5">
-                  Suggested Services
-                </div>
-                <div className="divide-y divide-slate-100">
-                  {filteredServices.map((service) => (
-                    <Link
-                      key={service.slug}
-                      href={`/services/${service.slug}`}
-                      onClick={() => setIsOpen(false)}
-                      className="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 transition group"
-                    >
-                      <div>
-                        <div className="text-xs sm:text-sm font-semibold text-brand-text group-hover:text-brand-purple transition-colors">
-                          {service.title}
-                        </div>
-                        <div className="text-[11px] text-slate-500">
-                          {service.categoryTitle}
-                        </div>
-                      </div>
-                      <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-brand-purple group-hover:translate-x-0.5 transition" />
-                    </Link>
-                  ))}
-                </div>
+                {filteredServices.length > 0 ? (
+                  <>
+                    <div className="flex items-center justify-between px-3 py-1.5">
+                      <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
+                        Matching Services ({filteredServices.length})
+                      </span>
+                      <Link
+                        href={`/services?q=${encodeURIComponent(searchQuery.trim())}`}
+                        onClick={() => setIsOpen(false)}
+                        className="text-[11px] font-semibold text-brand-purple hover:underline"
+                      >
+                        View all results →
+                      </Link>
+                    </div>
+                    <div className="divide-y divide-slate-100">
+                      {filteredServices.map((service) => (
+                        <Link
+                          key={service.slug}
+                          href={`/services/${service.slug}`}
+                          onClick={() => setIsOpen(false)}
+                          className="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 transition group"
+                        >
+                          <div>
+                            <div className="text-xs sm:text-sm font-semibold text-brand-text group-hover:text-brand-purple transition-colors">
+                              {service.title}
+                            </div>
+                            <div className="text-[11px] text-slate-500">
+                              {service.categoryTitle}
+                            </div>
+                          </div>
+                          <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-brand-purple group-hover:translate-x-0.5 transition" />
+                        </Link>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <div className="p-4 text-center space-y-2">
+                    <p className="text-xs sm:text-sm text-brand-muted">
+                      No exact service match for &ldquo;{searchQuery.trim()}&rdquo;.
+                    </p>
+                    <div className="flex items-center justify-center gap-3">
+                      <Link
+                        href="/services"
+                        onClick={() => setIsOpen(false)}
+                        className="text-xs font-semibold text-brand-purple hover:underline"
+                      >
+                        Browse All 27 Services
+                      </Link>
+                      <span className="text-slate-300">•</span>
+                      <Link
+                        href={`/contact?service=${encodeURIComponent(searchQuery.trim())}`}
+                        onClick={() => setIsOpen(false)}
+                        className="text-xs font-semibold text-brand-purple hover:underline"
+                      >
+                        Request Custom Consultation
+                      </Link>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
