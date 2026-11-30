@@ -1,8 +1,10 @@
 import { notFound, permanentRedirect } from "next/navigation";
 import { getPost, getBlogMetadata } from "@zwantum/blog/next/server";
-import { BlogArticleReader, BlogProvider } from "@zwantum/blog/react";
 import { blogClient } from "@/lib/blogClient";
 import { resolveBlogRedirect } from "@/lib/blog-data";
+import BlogArticleClient from "@/components/website/blog/BlogArticleClient";
+
+export const dynamic = "force-dynamic";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -36,9 +38,7 @@ export default async function BlogPostPage({ params }: PageProps) {
 
   return (
     <div className="bg-white py-8 sm:py-12">
-      <BlogProvider client={blogClient}>
-        <BlogArticleReader post={post} />
-      </BlogProvider>
+      <BlogArticleClient post={post} />
     </div>
   );
 }
